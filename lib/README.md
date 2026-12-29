@@ -1,15 +1,16 @@
 # lib
 
-Modules that every part of the repository's tooling may import: `builder/`,
-`scripts/`, `book/`, `eval/`, `wisdom/`, `indexer/` and `test/`. A module here imports none
+Modules that every part of the repository's tooling may import, the engine's and
+the site's: `builder/`,
+`scripts/`, `book/`, `plugins/`, `eval/`, `wisdom/`, `indexer/` and `test/`. A module here imports none
 of those folders -- only Node's own modules, installed packages and other
 modules in `lib/` -- and `biome.jsonc` refuses an import that breaks the rule.
 
 The folder exists because `builder/` may not import `scripts/`, which
-`biome.jsonc` enforces too, and some code is needed on both sides of that line.
-The one exception is `scripts/impexp.mjs`, named in `biome.jsonc`: it is a
-published standalone tool that has to stay a single file, and the build packs
-the help add-in's project file with it.
+the engine's `biome.jsonc` enforces too, and some code is needed on both sides of that line.
+`plugins/` may not either, with one exception, `scripts/impexp.mjs`, named in
+the site's `biome.jsonc`: it is a published standalone tool that has to stay a single file,
+and the twinBASIC plug-in packs the help add-in's project file with it.
 [markdown-files.mjs](markdown-files.mjs) is the first: it walks `docs/` for its
 pages and decides which folders there are the build's output trees.
 
@@ -24,7 +25,9 @@ reads a `#` after a space as a comment. `scripts/check_code_regions.mjs` carries
 checks on every page that the block parse finds what a full parse finds.
 
 [repo-paths.mjs](repo-paths.mjs) is where every tool gets the repository root,
-`REPO_ROOT`, and `docs/`, `DOCS_DIR`, so each runs the same from any folder.
+`REPO_ROOT`, the nearest folder above that holds `twindocs.site.mjs`; `docs/`,
+`DOCS_DIR`; and the engine's own folder, `ENGINE_ROOT`, with `engineRel` for one of
+its paths from the repository root. So each tool runs the same from any folder.
 
 [cli.mjs](cli.mjs) reads a command line against a table of options, over
 `node:util`'s `parseArgs` (`parseCli`), strictly: an unknown option, a
@@ -41,7 +44,7 @@ command-line cases.
 
 [ci.mjs](ci.mjs) says whether a run is on CI (`inCi`), where a gate prints
 its failures and one summary line and leaves out what passed
-([WIP.Build.md](../WIP.Build.md#a-gate-on-ci-prints-what-failed-and-one-summary-line)).
+([WIP.Build.md](../../../WIP.Build.md#a-gate-on-ci-prints-what-failed-and-one-summary-line)).
 
 [zip.mjs](zip.mjs) writes and reads a deflated zip with `node:zlib` alone
 (`zipFiles`, `readZip`, `fileEntry`): `scripts/bug_repro.mjs` zips a

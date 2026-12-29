@@ -85,8 +85,9 @@ import fg from "fast-glob";
 
 import { foldConstructedRegexes, moduleExports } from "./lib/regex-fold.mjs";
 import { provedNotExponential } from "./lib/regex-structure.mjs";
+import { SITE } from "./lib/site.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 // ── Backend selection ────────────────────────────────────────────────────────
 //
@@ -128,15 +129,10 @@ if (nativeBin && !process.env.RECHECK_BIN) {
   process.env.RECHECK_BACKEND ||= "native";
 }
 
+// The engine's own scripts, and the site's (`tooling` in twindocs.site.mjs).
 const SOURCE_GLOBS = [
-  "builder/**/*.mjs",
-  "scripts/**/*.mjs",
-  "lib/**/*.mjs",
-  "book/**/*.mjs",
-  "plugins/**/*.mjs",
-  "eval/*.mjs",
-  "wisdom/**/*.mjs",
-  "indexer/**/*.mjs",
+  ...["builder", "scripts", "lib", "book"].map((d) => `${engineRel(d)}/**/*.mjs`),
+  ...(SITE.tooling ?? []),
 ];
 // Vendored third-party code is not ours to fix.
 const IGNORE = ["**/node_modules/**", "**/vendor/**"];
@@ -695,7 +691,7 @@ async function selfTest() {
   return 0;
 }
 
-const USAGE = `usage: node scripts/check_regex_safety.mjs [--census] [--self-test] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_regex_safety.mjs")} [--census] [--self-test] [-h, --help]
 
 Refuses a regex literal in the tree that can backtrack exponentially.
 

@@ -28,7 +28,7 @@
 // checks every gate count they state, wherever it is stated.
 //
 // **The gate list is the source of truth, not the documentation.** The two
-// sets of scripts/lib/gates.mjs are what run_gates.mjs runs, test.bat runs the
+// sets of twindocs.site.mjs are what run_gates.mjs runs, test.bat runs the
 // test set through it and check.bat the check set, and this gate checks that
 // each wrapper does that and runs no gate of its own. A gate that compared the
 // two pages against each other would be satisfied by two pages that agree and
@@ -70,10 +70,13 @@ import path from "node:path";
 import { createMarkdownIt } from "../builder/render.mjs";
 import { parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { splitOnMarker } from "../lib/markdown.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { gateName, gatesFromBat, runnerSets, setGates } from "./lib/gate-roster.mjs";
+import { SITE } from "./lib/site.mjs";
 
-const TOOLS_MD = "docs/Documentation/Tools.md";
+// The page that owns the lists, the folder of developer pages the prose sweep
+// reads, and the files it reads beside them: `gateLists` in twindocs.site.mjs.
+const { page: TOOLS_MD, folder: PAGES_DIR, also: ALSO = [] } = SITE.gateLists;
 
 // The site's own parser, so that what is code is what the renderer will make
 // of it. Built on first use, inside main, so a failure exits 2.
@@ -124,7 +127,10 @@ function sectionBody(src, heading) {
 function gatesFromDoc(body) {
   const out = [];
   for (const line of body.split(/\r?\n/)) {
-    const m = /^\s*\d+\.\s+\[`(?:scripts[\\/]([A-Za-z0-9_-]+\.mjs)|test[\\/]([A-Za-z0-9_.-]+\.mjs))/.exec(line);
+    const m =
+      /^\s*\d+\.\s+\[`(?:(?:[\w.-]+[\\/])*scripts[\\/]([A-Za-z0-9_-]+\.mjs)|(?:[\w.-]+[\\/])*test[\\/]([A-Za-z0-9_.-]+\.mjs))/.exec(
+        line,
+      );
     if (m) out.push(gateName(m[1], m[2]));
   }
   return out;
@@ -155,9 +161,10 @@ function commandRuns(src, file) {
     cur = null;
   };
   src.split(/\r?\n/).forEach((line, i) => {
-    const m = /^\s*(&&\s*)?node\s+(?:scripts[\\/]([A-Za-z0-9_-]+\.mjs)|--test\s+test[\\/]([A-Za-z0-9_.-]+\.mjs))/.exec(
-      line,
-    );
+    const m =
+      /^\s*(&&\s*)?node\s+(?:(?:[\w.-]+[\\/])*scripts[\\/]([A-Za-z0-9_-]+\.mjs)|--test\s+(?:[\w.-]+[\\/])*test[\\/]([A-Za-z0-9_.-]+\.mjs))/.exec(
+        line,
+      );
     if (!m) {
       flush();
       return;
@@ -364,7 +371,7 @@ function proseFindings(src, file, counts) {
 
 /**
  * Whether a wrapper runs its own set through the gate runner and no gate of its
- * own: its gates are gates.mjs's, so a gate line in the wrapper would run
+ * own: its gates are twindocs.site.mjs's, so a gate line in the wrapper would run
  * outside every list this gate compares.
  * @returns {string[]} findings, empty when it does
  */
@@ -375,7 +382,7 @@ function wrapperFindings({ bat, set }, batSrc) {
   else if (sets.length !== 1 || sets[0] !== set)
     findings.push(`${bat}: runs the gate runner over ${sets.join(" and ")}, not over its own set, ${set}.`);
   const own = gatesFromBat(batSrc);
-  if (own.length) findings.push(`${bat}: runs ${own.join(", ")} itself; a gate goes in scripts/lib/gates.mjs.`);
+  if (own.length) findings.push(`${bat}: runs ${own.join(", ")} itself; a gate goes in twindocs.site.mjs.`);
   return findings;
 }
 
@@ -608,7 +615,7 @@ function selfTest() {
 
 // ------------------------------------------------------------------ main
 
-const USAGE = `usage: node scripts/check_gate_lists.mjs [--verbose] [--self-test] [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_gate_lists.mjs")} [--verbose] [--self-test] [-h, --help]
 
 Checks that check.bat and test.bat still match the two gate lists in Tools.md,
 and that no developer page states a gate count that disagrees with them.
@@ -673,12 +680,13 @@ async function main(argv) {
   // them. Building.md restates both wrappers as POSIX command blocks, which
   // is legitimate and is exactly the kind of second copy that drifts;
   // README.md is here because it states counts too.
-  const docsDir = path.join(REPO_ROOT, "docs/Documentation");
   const wanted = [...wrapperGates.values()].map((g) => g.join("\0"));
   const counts = new Map([...wrapperGates].map(([bat, g]) => [bat, g.length]));
   const rels = [
-    "README.md",
-    ...(await readdir(docsDir)).filter((n) => n.endsWith(".md")).map((n) => `docs/Documentation/${n}`),
+    ...ALSO,
+    ...(await readdir(path.join(REPO_ROOT, PAGES_DIR)))
+      .filter((n) => n.endsWith(".md"))
+      .map((n) => `${PAGES_DIR}/${n}`),
   ];
   let claimsSeen = 0;
   for (const rel of rels) {

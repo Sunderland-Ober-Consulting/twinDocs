@@ -61,13 +61,13 @@ import {
   urlOption,
   withUsageError,
 } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { CASES, LEAVES_EMPTY } from "./lib/cli-cases.mjs";
+import { ENGINE_ROOT, engineRel } from "../lib/repo-paths.mjs";
+import { CASES, LEAVES_EMPTY, rootOf, prefixOf } from "./lib/cli-cases.mjs";
 import { createProbes } from "./lib/gate-probes.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/check_cli.mjs [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_cli.mjs")} [-h, --help]
 
 Tests lib/cli.mjs, the command-line parser, and runs the recorded command-line
 cases of every tool, each in an empty folder with no IDE and no browser.
@@ -633,7 +633,7 @@ function capture(fn) {
   // exits 2, the cleanup runs first, and a cleanup that throws changes neither.
   const crash = (cleanup) =>
     new Promise((resolve) => {
-      const cli = JSON.stringify(pathToFileURL(path.join(REPO_ROOT, "lib", "cli.mjs")).href);
+      const cli = JSON.stringify(pathToFileURL(path.join(ENGINE_ROOT, "lib", "cli.mjs")).href);
       execFile(
         process.execPath,
         [
@@ -800,7 +800,8 @@ function capture(fn) {
 
 // ------------------------------------------------------------ the recorded cases
 
-// The cases themselves are in scripts/lib/cli-cases.mjs.
+// The cases themselves are in scripts/lib/cli-cases.mjs, and the site's in the module
+// its twindocs.site.mjs names.
 
 // Every usage text ends with its tool's one table of exit codes: a line
 // `Exit codes:`, then a line for each code, `  <code>  <meaning>`, a long
@@ -815,15 +816,26 @@ function runCase({ tool, args }, cwd, env) {
   return new Promise((resolve) => {
     execFile(
       process.execPath,
-      [path.join(REPO_ROOT, tool), ...args],
+      [path.join(rootOf(tool), tool), ...args],
       { cwd, env, timeout: TIMEOUT_MS, windowsHide: true },
       (error, stdout, stderr) => {
         const exit = !error ? 0 : error.killed ? `killed after ${TIMEOUT_MS / 1000} s` : error.code;
-        resolve({ exit, stdout, stderr });
+        resolve({ exit, stdout: fromRoot(tool, stdout), stderr: fromRoot(tool, stderr) });
       },
     );
   });
 }
+
+// A tool prints its command as it is typed at the repository root, while the cases
+// name it from its table's root: the prefix is taken out, and a command printed
+// without it is marked, so that no case matches it.
+const fromRoot = (tool, text) => {
+  const prefix = prefixOf(tool);
+  if (!prefix) return text;
+  return text
+    .replace(/\bnode (?=(?:builder|scripts)\/)/g, "node (not from the repository root) ")
+    .replaceAll(`node ${prefix}`, "node ");
+};
 
 const asksForHelp = ({ args }) => args.includes("--help") || args.includes("-h");
 const matches = (expected = "", text) => (expected instanceof RegExp ? expected.test(text) : text === expected);

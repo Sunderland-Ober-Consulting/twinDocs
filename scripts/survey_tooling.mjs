@@ -47,23 +47,26 @@
 // unless --include-perf is given, because nothing in it is maintained.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import * as acorn from "acorn";
 import * as walk from "acorn-walk";
 import { exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { SITE } from "./lib/site.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
-const TOOLING_DIRS = ["builder", "scripts", "lib", "book", "plugins", "eval", "wisdom", "indexer", "test", "perf"];
-const VENDORED = [/^book\/lib\/paged\.browser\.js$/, /^builder\/themes\/docs\/vendor\//];
-const LAB = "perf/";
+// The engine's folder, and those of the site's tooling, by the first folder of each glob.
+const siteDirs = new Set((SITE.tooling ?? []).map((g) => g.split("/")[0]).filter((d) => !d.includes("*")));
+const TOOLING_DIRS = [engineRel(""), ...siteDirs, "test"];
+const VENDORED = [/(^|\/)builder\/themes\/docs\/vendor\//];
+const LAB = `${engineRel("perf")}/`;
 const MAX_OCCURRENCES = 40;
 const ARG_HELPERS = new Set(["flag", "opt", "die"]);
 
-const USAGE = `usage: node scripts/survey_tooling.mjs [--root DIR] [--summary] [--window N] [--top N] [--include-perf]
+const USAGE = `usage: node ${engineRel("scripts/survey_tooling.mjs")} [--root DIR] [--summary] [--window N] [--top N] [--include-perf]
 
 Measures the repository's own tooling for repeated code and structure, over the
 files git tracks. It is a measurement taken by hand and is not a gate.
@@ -122,8 +125,14 @@ function gitFiles(...args) {
   }
 }
 
-// Top-level directory, with scripts/lib/ told apart from the tools that use it.
-const areaOf = (f) => (f.startsWith("scripts/lib/") ? "scripts/lib" : f.split("/")[0]);
+// Top-level directory, with scripts/lib/ told apart from the tools that use it; for a file of
+// the engine's, the directory in the engine's folder, after that folder's name.
+const ENGINE = `${engineRel("")}/`;
+function areaOf(f) {
+  const own = f.startsWith(ENGINE) ? ENGINE : "";
+  const rel = f.slice(own.length);
+  return own + (rel.startsWith("scripts/lib/") ? "scripts/lib" : rel.split("/")[0]);
+}
 
 // ------------------------------------------------------------------ parsing
 
@@ -143,12 +152,14 @@ const parsed = new Map(); // file -> { tokens: [{ kind, line, text }], ast }
 for (const f of files) {
   const src = readFileSync(path.join(ROOT, f), "utf8");
   // A page script injected into a browser is not a module; try it as both.
+  // The tokens come from the parse: a tokenizer on its own cannot always tell a regex from a
+  // division, or where a template literal resumes.
   let ast = null;
-  let sourceType = null;
+  let onToken = [];
   for (const type of ["module", "script"]) {
     try {
-      ast = acorn.parse(src, { ...ACORN_OPTIONS, sourceType: type });
-      sourceType = type;
+      onToken = [];
+      ast = acorn.parse(src, { ...ACORN_OPTIONS, sourceType: type, onToken });
       break;
     } catch {
       // try the other source type
@@ -159,7 +170,8 @@ for (const f of files) {
     continue;
   }
   const tokens = [];
-  for (const tok of acorn.tokenizer(src, { ...ACORN_OPTIONS, sourceType })) {
+  for (const tok of onToken) {
+    if (tok.type === acorn.tokTypes.eof) continue;
     tokens.push({ kind: tokenKind(tok), line: tok.loc.start.line, text: src.slice(tok.start, tok.end) });
   }
   parsed.set(f, { tokens, ast });
@@ -353,13 +365,25 @@ function addImport(file, specifier) {
   bareImports.get(pkg).add(file);
 }
 
-const manifest = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
-const declared = new Set(
-  ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"].flatMap((field) =>
-    Object.keys(manifest[field] ?? {}),
-  ),
-);
-const undeclared = [...bareImports].filter(([pkg]) => !declared.has(pkg));
+// What the package.json nearest above a file declares: the engine has one of its own, in its
+// folder, and an older checkout only the root's.
+const declaredIn = new Map();
+function declaredFor(file) {
+  const dir = path.posix.dirname(file);
+  if (!declaredIn.has(dir)) {
+    const manifest = path.join(ROOT, dir, "package.json");
+    if (dir !== "." && !existsSync(manifest)) declaredIn.set(dir, declaredFor(dir));
+    else {
+      const m = JSON.parse(readFileSync(manifest, "utf8"));
+      const fields = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+      declaredIn.set(dir, new Set(fields.flatMap((field) => Object.keys(m[field] ?? {}))));
+    }
+  }
+  return declaredIn.get(dir);
+}
+const undeclared = [...bareImports]
+  .map(([pkg, files]) => [pkg, new Set([...files].filter((f) => !declaredFor(f).has(pkg)))])
+  .filter(([, files]) => files.size);
 
 // ------------------------------------------------------------------ summary
 

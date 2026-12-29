@@ -8,9 +8,9 @@ layout with variations. No framework, no template engine, no bundler.
 
 The detail lives next to the code and in the developer pages:
 [README.md](README.md) is the quickstart with the command-line flags;
-[Builder.md](../docs/Documentation/Builder.md) is the tour of the modules and
-[Pipeline-Stages.md](../docs/Documentation/Pipeline-Stages.md) the stage-by-stage
-reference; [WIP.Build.md](../WIP.Build.md) gives the rules and why each gate
+[Builder.md](../../../docs/Documentation/Builder.md) is the tour of the modules and
+[Pipeline-Stages.md](../../../docs/Documentation/Pipeline-Stages.md) the stage-by-stage
+reference; [WIP.Build.md](../../../WIP.Build.md) gives the rules and why each gate
 exists. The scheduler is [PLAN-sab-pull-scheduler.md](PLAN-sab-pull-scheduler.md).
 The per-stage specs of the original port are in git history.
 [FUTURE-WORK.md](FUTURE-WORK.md) lists open follow-ups.
@@ -101,13 +101,14 @@ and `inline-diagram.mjs` (Graphviz diagrams), `check.mjs`, `check-tree.mjs` and
 
 ## Assets
 
-`_site/assets/` is assembled from three sources at build time; nothing is
+`_site/assets/` is assembled from these sources at build time; nothing is
 extracted from a Jekyll build any more:
 
 | Source | What lives there | Delivered by |
 |---|---|---|
-| `docs/assets/` | Project-owned: the SCSS entry point `css/just-the-docs-combined.scss` (excluded from the copy and fed to Sass), project JS (`theme-toggle.js`, ...), the hand-written stylesheet `just-the-docs-head-nav.css`, diagram `.svg` renders, content images | discovered, then copied by the write stage |
-| `builder/vendor/just-the-docs/` | Vendored from the just-the-docs gem: `_sass/` (fed to the Sass compilation) and `assets/js/just-the-docs.js` plus `vendor/lunr.min.js` (copied verbatim; `just-the-docs.js` is patched at build time) | `scss.mjs`; the write stage |
+| `docs/assets/` | The site's own: diagram `.svg` renders, content images | discovered, then copied by the write stage |
+| `builder/themes/docs/assets/` | The docs theme's own: its scripts (`theme-toggle.js`, ...), the hand-written stylesheet `just-the-docs-head-nav.css`, the webfonts | listed by `theme.mjs`, copied by the write stage |
+| `builder/themes/docs/vendor/just-the-docs/` | Vendored from the just-the-docs gem: `_sass/` (fed to the Sass compilation) and `assets/js/just-the-docs.js` plus `vendor/lunr.min.js` (copied verbatim; `just-the-docs.js` is patched at build time) | `scss.mjs`; the write stage |
 | generated in-process | `just-the-docs-combined.css` (`scss.mjs`) and `tb-highlight.css` (`highlight-theme.mjs`); neither is committed | the write stage, after the parallel copy |
 
 Bumping the gem is a re-vendor of `_sass/` and `assets/js/` from the new tag plus

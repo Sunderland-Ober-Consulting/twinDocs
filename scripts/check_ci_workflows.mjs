@@ -4,7 +4,7 @@
 // Nothing else reads a workflow. A step dropped from one, a gate added to a
 // wrapper and never to CI, or a lost --check-audit-index would leave CI green
 // over a check it had stopped making. This reads the two sets of gates of
-// scripts/lib/gates.mjs, which the wrappers run through scripts/run_gates.mjs,
+// twindocs.site.mjs, which the wrappers run through scripts/run_gates.mjs,
 // build.bat, and the build job of each workflow, and requires:
 //
 //   1. each workflow runs every gate of both sets, with the same arguments,
@@ -38,12 +38,13 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
 import { SETS, buildArgs, filterGates, gateSteps, setGates, workflowSteps } from "./lib/gate-roster.mjs";
+import { SITE } from "./lib/site.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
-const USAGE = `usage: node scripts/check_ci_workflows.mjs [-h, --help]
+const USAGE = `usage: node ${engineRel("scripts/check_ci_workflows.mjs")} [-h, --help]
 
 Checks that both CI workflows run every gate the wrappers run, with the same
 arguments and in the same order.
@@ -66,58 +67,9 @@ if (
 )
   printHelpAndExit(USAGE);
 
-const JOB = "build";
-const WORKFLOWS = ["checks.yml", "tbdocs-gh-pages.yml"];
-
-const ALLOWED = {
-  // A wrapper gate CI leaves out. None: CI runs the gates through
-  // run_gates.mjs, which runs every one, check_tree_fresh.mjs included, which
-  // passes there since CI builds the tree in the same job.
-  localOnly: {},
-  ciOnly: [
-    {
-      script: "check_links_diff.mjs",
-      args: "--case fixture --a script --b index",
-      workflows: ["checks.yml", "tbdocs-gh-pages.yml"],
-      why: "the standalone link checker against its fixture; no wrapper runs it (the step's comment in each workflow)",
-    },
-    {
-      script: "check_links_diff.mjs",
-      args: "--case fixture-built --case fixture-built-offline --a script --b fused",
-      workflows: ["checks.yml"],
-      why: "costs two builds, so it runs before a merge and not on every deploy (PLAN-REVIEW-c9f2dfe0-1b6922b.md, decision 1)",
-    },
-  ],
-  buildFlags: {
-    "tbdocs-gh-pages.yml": {
-      "--url": "the Pages origin the deploy publishes to",
-      "--baseurl": "the Pages base path the deploy publishes under",
-    },
-  },
-  requiredBuildFlags: {
-    "--no-fetch-assets": "CI must never download an asset (vendor-assets.mjs)",
-  },
-  forbiddenBuildFlags: {
-    "--no-offline-archive":
-      "the help add-in's project file, which the site publishes as a download, carries the archive of the offline " +
-      "tree, and without it the add-in built from the download shows the pages from the website only " +
-      "(offline-archive-step.mjs, addin-project.mjs)",
-    "--no-pdf":
-      "the build sets the PDF book from the PDF tree: the deploy publishes its volumes, and a pull request meets the " +
-      "typesetter's refusals in the build (WIP.BookTypeset.md, Rules)",
-    "--no-book":
-      "the build sets the PDF book: the deploy publishes its volumes, and a pull request meets the typesetter's " +
-      "refusals in the build (WIP.BookTypeset.md, Rules)",
-  },
-  requiredJobEnv: {
-    NODE_OPTIONS: {
-      value: "--test-reporter=dot",
-      why:
-        "node --test writes TAP, some twenty lines for each test that passed, when its output is not a terminal; " +
-        "GitHub refuses NODE_OPTIONS through $GITHUB_ENV, so the job sets it (WIP.Build.md, A gate on CI prints what failed)",
-    },
-  },
-};
+// The site's workflows and the differences from the wrappers that are meant:
+// `workflows` in twindocs.site.mjs.
+const { job: JOB, files: WORKFLOWS, allowed: ALLOWED } = SITE.workflows;
 
 const keyOf = (s) => (s.args ? `${s.script} ${s.args}` : s.script);
 
@@ -136,7 +88,7 @@ function removeEach(list, drop) {
 
 /**
  * The findings for one set of inputs, as {kind, where, text}. Pure, so that the
- * probes can run it on synthetic sets. `sets` maps each set of gates.mjs (test,
+ * probes can run it on synthetic sets. `sets` maps each set of gates (test,
  * check) to its gates, as `{script, args}`. `workflows` maps a file name to its
  * parsed YAML, and `actions` maps a local action's `uses:` path to its parsed
  * action.yml; a workflow step that uses one is read as that action's steps.
@@ -499,6 +451,6 @@ const gateCount = Object.values(sets)
   .flat()
   .filter((s) => !(s.script in ALLOWED.localOnly)).length;
 console.log(
-  `check_ci_workflows: both workflows run the ${gateCount} gates of gates.mjs, build as build.bat does, ` +
+  `check_ci_workflows: both workflows run the ${gateCount} gates of twindocs.site.mjs, build as build.bat does, ` +
     `and set ${Object.keys(ALLOWED.requiredJobEnv).join(", ")} for their build job`,
 );

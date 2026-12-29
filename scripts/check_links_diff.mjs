@@ -79,19 +79,26 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 
+import yaml from "js-yaml";
+
 import { runCheck, selfTest as scriptSelfTest } from "./check_links.mjs";
 import { exitOnCrash, numberOption, parseCli, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
-const BASE_PATH = "/twinBASIC-docs";
+const BASE_PATH = "/base-path";
 const DEFAULT_BASEPATH_TREE = "docs/_site-basepath";
-const FIXTURE_SRC = "test/fixtures/check-src";
-const FIXTURE_TREE = "test/fixtures/_out";
+const FIXTURE_SRC = engineRel("test/fixtures/check-src");
+const FIXTURE_TREE = engineRel("test/fixtures/_out");
+const TBDOCS = engineRel("builder/tbdocs.mjs");
 // The fixture's own website, its _config.yml's url:, which its offline tree may not link to:
 // the build forbids each site its own (check.mjs, checkTreeFor), so the script is told the same.
 const FIXTURE_URL = "https://probe.invalid";
+// The site's own website, its _config.yml's url:, which its offline tree and its book may not
+// link to. A site that names none is forbidden nothing, so any address does.
+const SITE_URL =
+  yaml.load(fs.readFileSync(path.join(REPO_ROOT, "docs/_config.yml"), "utf8"))?.url ?? "https://no-url.invalid";
 
 // What each fixture case expects to find. Asserted after the run, so a
 // fixture that stopped provoking a category fails loudly instead of
@@ -206,7 +213,7 @@ const CASES = {
       "--check-ids",
       "--check-remote-assets",
       "--forbid",
-      "https://docs.twinbasic.com",
+      SITE_URL,
       // The offline tree's links to files only the website holds.
       "--online-root",
       root.replace(/-offline$/, ""),
@@ -231,7 +238,7 @@ const CASES = {
       "--no-fail",
       "--include-fragments",
       "--forbid",
-      "https://docs.twinbasic.com",
+      SITE_URL,
       "--root-dir",
       root,
       path.posix.join(root.replace(/\\/g, "/"), "book.html"),
@@ -256,7 +263,7 @@ const CASES = {
     needsFixture: true,
     expect: FIXTURE_EXPECTED,
     root: (opts) => opts.fixtureDir,
-    argv: (root) => [...CASES.online.argv(root), "--forbid", "https://docs.twinbasic.com"],
+    argv: (root) => [...CASES.online.argv(root), "--forbid", SITE_URL],
   },
 
   // The same idea as `fixture`, but a tree the BUILD produced -- which is
@@ -283,7 +290,7 @@ const CASES = {
     fused: { tree: "offline", baseurl: "", src: FIXTURE_SRC, dest: FIXTURE_TREE, offline: true },
     expect: FIXTURE_BUILT_OFFLINE,
     root: () => `${FIXTURE_TREE}-offline`,
-    argv: (root) => CASES.offline.argv(root).map((a) => (a === "https://docs.twinbasic.com" ? FIXTURE_URL : a)),
+    argv: (root) => CASES.offline.argv(root).map((a) => (a === SITE_URL ? FIXTURE_URL : a)),
   },
 };
 
@@ -318,7 +325,7 @@ function writeFixture(dir) {
 <a href="other.html#nope">no such anchor</a>
 <a href="other.html#real">fine</a>
 <a href="#top">self</a>
-<a href="https://docs.twinbasic.com/tB/Core/Dim">live site</a>
+<a href="${SITE_URL}/tB/Core/Dim">live site</a>
 <a href="https://example.com/">external</a>
 </body></html>\n`,
   );
@@ -503,7 +510,7 @@ function fusedBuild({ baseurl = "", dest = null, src = "docs", offline = false }
   // --book-html: the PDF tree's book.html is what is checked, and the build writes it
   // only with that. --no-book: setting the volumes would add the book's time to every
   // build here.
-  const args = ["builder/tbdocs.mjs", "--src", src, "--check-findings", out, "--no-book", "--book-html"];
+  const args = [TBDOCS, "--src", src, "--check-findings", out, "--no-book", "--book-html"];
   if (baseurl) args.push("--baseurl", baseurl);
   // A --dest build skips the sibling trees, because the only case that
   // used one reads the online tree. `offline: true` asks for the offline
@@ -603,7 +610,7 @@ function ensureBasePathTree(dir, allowBuild) {
   console.log(`  building ${dir} with --baseurl ${BASE_PATH} ...`);
   const r = spawnSync(
     process.execPath,
-    ["builder/tbdocs.mjs", "--src", "docs", "--dest", dir, "--baseurl", BASE_PATH, "--no-offline", "--no-pdf"],
+    [TBDOCS, "--src", "docs", "--dest", dir, "--baseurl", BASE_PATH, "--no-offline", "--no-pdf"],
     { cwd: REPO_ROOT, stdio: "pipe", encoding: "utf8" },
   );
   if (r.status !== 0) {
@@ -658,7 +665,7 @@ function parseArgs(argv) {
 }
 
 function printHelp() {
-  console.log(`Usage: node scripts/check_links_diff.mjs [options]
+  console.log(`Usage: node ${engineRel("scripts/check_links_diff.mjs")} [options]
 
   --a SIDE            first implementation  (default: script)
   --b SIDE            second implementation (default: script)

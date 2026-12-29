@@ -1,7 +1,7 @@
 // The gates, and what a text or a CI workflow runs of them.
 //
-// scripts/lib/gates.mjs lists the gates in two sets, `test` and `check`, each
-// gate what follows `node` on its command line; `setGates` reads them. test.bat
+// The site's twindocs.site.mjs lists the gates in two sets, `test` and `check`,
+// each gate what follows `node` on its command line; `setGates` reads them. test.bat
 // and check.bat run their set through scripts/run_gates.mjs (`--set test`,
 // `--set check`), and CI runs both sets with it.
 //
@@ -10,18 +10,19 @@
 // invocation at the start of a line, so a commented line (`@rem`, `rem`, `#`)
 // or a continuation never counts. A gate is a script, `node
 // scripts/<name>.mjs`, named by its file name, or a test file that Node's test
-// runner runs, `node --test test/<name>.mjs`, named by its path from the
-// repository root. A line that runs the runner is not a gate: a step that runs
+// runner runs, `node --test test/<name>.mjs`, named by its path from the folder
+// that holds that `test/`. Either may be in a folder, as the engine's are
+// (modules/twinDocs/scripts/<name>.mjs), which is no part of its name. A line that runs the runner is not a gate: a step that runs
 // it is read as the gates of the sets it names.
 //
 // check_gate_lists.mjs compares the sets with Tools.md's numbered lists, and
 // check_ci_workflows.mjs compares them with the two workflows.
 
-import { GATES } from "./gates.mjs";
+import { SITE, SITE_FILE } from "./site.mjs";
 
 const GATE_LINE =
-  /^\s*@?node\s+(?:scripts[\\/]([A-Za-z0-9_-]+\.mjs)|--test\s+test[\\/]([A-Za-z0-9_.-]+\.mjs))[ \t]*(.*?)\s*$/;
-const BUILD_LINE = /^\s*@?node\s+builder[\\/]tbdocs\.mjs[ \t]*(.*?)\s*$/;
+  /^\s*@?node\s+(?:(?:[\w.-]+[\\/])*scripts[\\/]([A-Za-z0-9_-]+\.mjs)|--test\s+(?:[\w.-]+[\\/])*test[\\/]([A-Za-z0-9_.-]+\.mjs))[ \t]*(.*?)\s*$/;
+const BUILD_LINE = /^\s*@?node\s+(?:[\w.-]+[\\/])*builder[\\/]tbdocs\.mjs[ \t]*(.*?)\s*$/;
 const RUNNER = "run_gates.mjs";
 
 /** The two sets, each with the wrapper that runs it. */
@@ -54,13 +55,13 @@ export function gatesFromBat(src) {
 /**
  * The gates of the sets named, in their order, each as `{script, args, argv,
  * set}`: `argv` is what follows `node`, split on white space. `gates` is the
- * list, scripts/lib/gates.mjs's by default.
+ * list, the site's by default.
  */
-export function setGates(sets = Object.keys(SETS), gates = GATES) {
+export function setGates(sets = Object.keys(SETS), gates = SITE.gates) {
   return sets.flatMap((set) =>
     (gates[set] ?? []).map((command) => {
       const [step] = gateSteps(`node ${command}`);
-      if (!step) throw new Error(`gates.mjs: ${set}: \`${command}\` is not a gate's command line`);
+      if (!step) throw new Error(`${SITE_FILE}: gates.${set}: \`${command}\` is not a gate's command line`);
       return { ...step, argv: command.split(/\s+/), set };
     }),
   );
@@ -85,7 +86,7 @@ export function buildArgs(text) {
 }
 
 // The gate runner at the start of a line, and what follows it.
-const RUNNER_LINE = /^\s*@?node\s+scripts[\\/]run_gates\.mjs\b(.*)$/m;
+const RUNNER_LINE = /^\s*@?node\s+(?:[\w.-]+[\\/])*scripts[\\/]run_gates\.mjs\b(.*)$/m;
 
 /**
  * The sets the gate runner runs in a text, or null when the text does not run
