@@ -13,12 +13,13 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
 import yaml from "js-yaml";
+import { engineIn } from "../lib/engine-in.mjs";
 
 const OUTPUT_TREES = ["_site*/**", "_serve/**", "_pdf/**"];
 const ms = (t) => `${t.toFixed(0)} ms`;
 
 function context(tree) {
-  const imp = (rel) => import(pathToFileURL(path.join(tree, rel)).href);
+  const imp = (rel) => import(pathToFileURL(path.join(tree, engineIn(tree), rel)).href);
   return {
     tree,
     imp,

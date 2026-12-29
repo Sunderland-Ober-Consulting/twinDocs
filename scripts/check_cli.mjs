@@ -61,8 +61,8 @@ import {
   urlOption,
   withUsageError,
 } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
-import { CASES, LEAVES_EMPTY } from "./lib/cli-cases.mjs";
+import { ENGINE_ROOT } from "../lib/repo-paths.mjs";
+import { CASES, LEAVES_EMPTY, rootOf } from "./lib/cli-cases.mjs";
 import { createProbes } from "./lib/gate-probes.mjs";
 
 exitOnCrash();
@@ -633,7 +633,7 @@ function capture(fn) {
   // exits 2, the cleanup runs first, and a cleanup that throws changes neither.
   const crash = (cleanup) =>
     new Promise((resolve) => {
-      const cli = JSON.stringify(pathToFileURL(path.join(REPO_ROOT, "lib", "cli.mjs")).href);
+      const cli = JSON.stringify(pathToFileURL(path.join(ENGINE_ROOT, "lib", "cli.mjs")).href);
       execFile(
         process.execPath,
         [
@@ -816,7 +816,7 @@ function runCase({ tool, args }, cwd, env) {
   return new Promise((resolve) => {
     execFile(
       process.execPath,
-      [path.join(REPO_ROOT, tool), ...args],
+      [path.join(rootOf(tool), tool), ...args],
       { cwd, env, timeout: TIMEOUT_MS, windowsHide: true },
       (error, stdout, stderr) => {
         const exit = !error ? 0 : error.killed ? `killed after ${TIMEOUT_MS / 1000} s` : error.code;

@@ -21,7 +21,7 @@
 // Runs with a bare `node --test test/render.test.mjs`: no tree, no build.
 
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -46,7 +46,7 @@ import {
 } from "../builder/render.mjs";
 import { siteHighlighter } from "../builder/highlight.mjs";
 import { loadHighlightTheme } from "../builder/highlight-theme.mjs";
-import { DOCS_DIR, REPO_ROOT } from "../lib/repo-paths.mjs";
+import { DOCS_DIR, ENGINE_ROOT, REPO_ROOT } from "../lib/repo-paths.mjs";
 import {
   lightOnly,
   picturePairs,
@@ -55,8 +55,9 @@ import {
   stillPictures,
   unpairedLightPictures,
 } from "../builder/theme-pictures.mjs";
-import { encodePng } from "../scripts/lib/png.mjs";
-import { encodeAnimation } from "../scripts/lib/webp.mjs";
+
+// Blank pictures and animations, each named by its size.
+const PICTURES = path.join(ENGINE_ROOT, "test", "fixtures", "pictures");
 
 const md = createMarkdownIt({
   highlighter: null,
@@ -751,7 +752,7 @@ describe("themePairPlugin and lightOnly", () => {
   test("the two pictures' sizes are read from their headers, a real PNG's", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "theme-pictures-"));
     try {
-      const png = (w, h) => encodePng({ width: w, height: h, rgba: new Uint8Array(w * h * 4) });
+      const png = (w, h) => readFileSync(path.join(PICTURES, `${w}x${h}.png`));
       writeFileSync(path.join(dir, "A.png"), png(6, 4));
       writeFileSync(path.join(dir, "A.light.png"), png(5, 3));
       writeFileSync(path.join(dir, "B.light.png"), png(1, 1));
@@ -803,9 +804,7 @@ describe("themePairPlugin and lightOnly", () => {
   test("an animation's size is read from its header, the canvas's", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "theme-pictures-"));
     try {
-      const frame = (w, h, v) => ({ rgba: new Uint8Array(w * h * 4).fill(v), duration: 100 });
-      const animation = (w, h) =>
-        Buffer.from(encodeAnimation({ width: w, height: h, every: true, frames: [frame(w, h, 255), frame(w, h, 9)] }));
+      const animation = (w, h) => readFileSync(path.join(PICTURES, `${w}x${h}.webp`));
       writeFileSync(path.join(dir, "V.webp"), animation(6, 4));
       writeFileSync(path.join(dir, "V.light.webp"), animation(300, 70));
       const files = ["V.webp", "V.light.webp"].map((f) => ({ srcRel: `x/${f}`, src: f }));

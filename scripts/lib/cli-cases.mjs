@@ -9,7 +9,7 @@
 
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { ENGINE_ROOT, REPO_ROOT } from "../../lib/repo-paths.mjs";
 import {
   badValueTable,
   buildCases,
@@ -335,4 +335,7 @@ bad("scripts/check_links_diff.mjs", ["--max-lines=1.5"], NOT_WHOLE("--max-lines"
 
 const site = SITE.cliCases ? (await import(pathToFileURL(path.join(REPO_ROOT, SITE.cliCases)).href)).default : null;
 
-export const { CASES, LEAVES_EMPTY } = buildCases([{ cases, helpTools, refusals, badValues }, ...(site ? [site] : [])]);
+export const { CASES, LEAVES_EMPTY, rootOf } = buildCases([
+  { root: ENGINE_ROOT, cases, helpTools, refusals, badValues },
+  ...(site ? [{ root: REPO_ROOT, ...site }] : []),
+]);

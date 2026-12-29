@@ -29,7 +29,7 @@ import { join, resolve, relative, sep } from "node:path";
 
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { isOutputTree } from "../lib/markdown-files.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { SITE } from "./lib/site.mjs";
 
 exitOnCrash();
@@ -66,7 +66,7 @@ const IGNORED_PATHS = new Set(ignoredPaths);
 // the other tools, so an edit there can change the build too. book/ is the
 // typesetter and its fonts, with which the build sets the PDF book's volumes.
 // The site adds its plug-ins and what they read.
-const DEFAULT_SOURCES = ["docs", "builder", "lib", "book", ...siteSources];
+const DEFAULT_SOURCES = ["docs", ...["builder", "lib", "book"].map(engineRel), ...siteSources];
 const DEFAULT_TREE = "docs/_site-offline";
 const DEFAULT_MARKER = "index.html";
 

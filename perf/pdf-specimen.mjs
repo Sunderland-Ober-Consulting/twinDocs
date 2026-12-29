@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { Faces } from "../book/typeset/faces.mjs";
 import { Content, PdfDocument } from "../book/typeset/pdf.mjs";
-import { decodePng } from "../scripts/lib/png.mjs";
+import { decodePng } from "../../../scripts/lib/png.mjs";
 
 const out = process.argv[2];
 if (!out) {

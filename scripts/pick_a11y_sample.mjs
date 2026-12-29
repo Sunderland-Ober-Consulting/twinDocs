@@ -55,6 +55,7 @@ import {
   splitStubs,
 } from "./lib/axe-scan.mjs";
 import { SITE } from "./lib/site.mjs";
+import { ENGINE_ROOT } from "../lib/repo-paths.mjs";
 import { exitOnCrash, numberOption, parseCli, printHelpAndExit, refuseTogether, withUsageError } from "../lib/cli.mjs";
 
 // A crash exits 2, where 1 is a coverage gap.
@@ -149,7 +150,7 @@ const cli = withUsageError(() =>
       census: { type: "boolean" },
       fresh: { type: "boolean", default: false },
       "root-dir": { type: "string", default: DEFAULT_ROOT_DIR },
-      sweep: { type: "string", default: join(REPO_ROOT, "perf/results/a11y-sweep.jsonl") },
+      sweep: { type: "string", default: join(ENGINE_ROOT, "perf/results/a11y-sweep.jsonl") },
       budget: { type: "string" },
       help: { type: "boolean", short: "h" },
     },

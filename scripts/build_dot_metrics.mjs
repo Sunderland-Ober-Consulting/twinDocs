@@ -35,7 +35,7 @@ import path from "node:path";
 import { withBrowser } from "./lib/browser.mjs";
 import { openInterPage } from "./lib/inter-page.mjs";
 import { exitOnCrash, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { ENGINE_ROOT, REPO_ROOT } from "../lib/repo-paths.mjs";
 
 // A crash exits 2, where 1 is --check finding the table stale.
 exitOnCrash();
@@ -53,7 +53,7 @@ Exit codes:
   1  with --check, the table is stale
   2  a refused command line, a browser that would not start, or a crash`;
 
-const OUT = path.join(REPO_ROOT, "builder", "inter-metrics.json");
+const OUT = path.join(ENGINE_ROOT, "builder", "inter-metrics.json");
 
 // Graphviz stores widths as `short`, in the family's own em units. The Times
 // family it falls back to declares 2048, and builder/dot-metrics.mjs writes

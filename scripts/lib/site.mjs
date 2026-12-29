@@ -25,13 +25,14 @@
 //            for a gate count in their prose.
 //   cliCases  the module, from the project root, with the recorded command-line
 //            cases of the site's own tools (cli-case-kit.mjs says what it holds).
+//   tooling  the site's own scripts, as globs from the project root, which
+//            check_regex_safety.mjs reads beside the engine's.
 
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { REPO_ROOT } from "../../lib/repo-paths.mjs";
+import { REPO_ROOT, SITE_FILE } from "../../lib/repo-paths.mjs";
 
-/** The site module's name, at the project root. */
-export const SITE_FILE = "twindocs.site.mjs";
+export { SITE_FILE };
 
 /** The site's own statement; see the opening comment for its parts. */
 export const { default: SITE } = await import(pathToFileURL(path.join(REPO_ROOT, SITE_FILE)).href);

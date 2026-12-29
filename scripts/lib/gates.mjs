@@ -11,7 +11,11 @@
 // belongs to here, a line in Tools.md's list for that set and a row in
 // WIP.Build.md's gate roster (WIP.md, "The gates, and where their internals are").
 
-export const ENGINE_GATES = {
+import { engineRel } from "../../lib/repo-paths.mjs";
+
+// Each gate is written from the engine's folder, and run from the site's root.
+const fromRoot = (command) => command.replace(/(?:scripts|test)\/\S+\.mjs/, (file) => engineRel(file));
+const lists = {
   // The tests the engine has to pass: each would still be worth running
   // against an empty source tree.
   test: [
@@ -190,3 +194,5 @@ export const ENGINE_GATES = {
     "scripts/check_a11y.mjs",
   ],
 };
+
+export const ENGINE_GATES = Object.fromEntries(Object.entries(lists).map(([name, list]) => [name, list.map(fromRoot)]));

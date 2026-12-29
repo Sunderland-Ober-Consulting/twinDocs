@@ -3,8 +3,10 @@
 // tables of cases into the list the gate runs. The engine's tables are in
 // cli-cases.mjs, a site's in the module its twindocs.site.mjs names (`cliCases`).
 //
-// A table is `{ cases, helpTools, refusals, badValues }`:
+// A table is `{ root, cases, helpTools, refusals, badValues }`:
 //
+//   root       the folder the table's tools are named from: the engine's own, or
+//              the repository root for a site's.
 //   cases      each `{ tool, args, exit, stdout, stderr, files }`; check_cli.mjs's
 //              opening comment says what a case asserts and which invocations
 //              belong here. A case that needs a file in its folder lists it in
@@ -57,7 +59,8 @@ export const REGEX_REASON = (option, v) =>
   new RegExp(`^${literal(`${option} expects a regular expression, got: ${v} (`)}.+\\)\\n$`);
 
 /**
- * The cases of every table given, as `{ CASES, LEAVES_EMPTY }`: LEAVES_EMPTY holds
+ * The cases of every table given, as `{ CASES, LEAVES_EMPTY, rootOf }`: `rootOf(tool)`
+ * is the folder the tool is named from, and LEAVES_EMPTY holds
  * the ones whose folder must still be empty afterwards, as for a help request. A
  * refusal starts no IDE or browser and writes nothing, and a tool that read the flag
  * as a folder name would create one. Throws where a table's helpTools and refusals
@@ -113,5 +116,7 @@ export function buildCases(tables) {
       LEAVES_EMPTY.add(made);
     }
   }
-  return { CASES, LEAVES_EMPTY };
+  const roots = new Map(tables.flatMap(({ root, helpTools }) => Object.keys(helpTools).map((tool) => [tool, root])));
+  for (const { tool } of CASES) if (!roots.has(tool)) throw new Error(`a case names ${tool}, which helpTools does not`);
+  return { CASES, LEAVES_EMPTY, rootOf: (tool) => roots.get(tool) };
 }

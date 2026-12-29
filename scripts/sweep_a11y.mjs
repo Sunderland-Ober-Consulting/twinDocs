@@ -36,12 +36,12 @@
 //
 // Requires build.bat to have produced an up-to-date docs/_site-offline/.
 
+import { ENGINE_ROOT } from "../lib/repo-paths.mjs";
 import { readFileSync, appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve, join, dirname } from "node:path";
 import {
   axeVersion,
   DEFAULT_ROOT_DIR,
-  REPO_ROOT,
   THEMES,
   VIEWPORTS,
   discoverPages,
@@ -117,7 +117,7 @@ const { limit, recycleEvery } = withUsageError(() => ({
 }));
 
 rootDir = resolve(rootDir);
-outPath = resolve(outPath ?? join(REPO_ROOT, "perf/results/a11y-sweep.jsonl"));
+outPath = resolve(outPath ?? join(ENGINE_ROOT, "perf/results/a11y-sweep.jsonl"));
 
 const themes = pick("theme", themeArg, THEMES);
 const viewports = pick("viewport", viewportArg, Object.keys(VIEWPORTS));

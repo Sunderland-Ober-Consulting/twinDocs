@@ -10,8 +10,9 @@
 // invocation at the start of a line, so a commented line (`@rem`, `rem`, `#`)
 // or a continuation never counts. A gate is a script, `node
 // scripts/<name>.mjs`, named by its file name, or a test file that Node's test
-// runner runs, `node --test test/<name>.mjs`, named by its path from the
-// repository root. A line that runs the runner is not a gate: a step that runs
+// runner runs, `node --test test/<name>.mjs`, named by its path from the folder
+// that holds that `test/`. Either may be in a folder, as the engine's are
+// (modules/twinDocs/scripts/<name>.mjs), which is no part of its name. A line that runs the runner is not a gate: a step that runs
 // it is read as the gates of the sets it names.
 //
 // check_gate_lists.mjs compares the sets with Tools.md's numbered lists, and
@@ -20,8 +21,8 @@
 import { SITE, SITE_FILE } from "./site.mjs";
 
 const GATE_LINE =
-  /^\s*@?node\s+(?:scripts[\\/]([A-Za-z0-9_-]+\.mjs)|--test\s+test[\\/]([A-Za-z0-9_.-]+\.mjs))[ \t]*(.*?)\s*$/;
-const BUILD_LINE = /^\s*@?node\s+builder[\\/]tbdocs\.mjs[ \t]*(.*?)\s*$/;
+  /^\s*@?node\s+(?:(?:[\w.-]+[\\/])*scripts[\\/]([A-Za-z0-9_-]+\.mjs)|--test\s+(?:[\w.-]+[\\/])*test[\\/]([A-Za-z0-9_.-]+\.mjs))[ \t]*(.*?)\s*$/;
+const BUILD_LINE = /^\s*@?node\s+(?:[\w.-]+[\\/])*builder[\\/]tbdocs\.mjs[ \t]*(.*?)\s*$/;
 const RUNNER = "run_gates.mjs";
 
 /** The two sets, each with the wrapper that runs it. */
@@ -85,7 +86,7 @@ export function buildArgs(text) {
 }
 
 // The gate runner at the start of a line, and what follows it.
-const RUNNER_LINE = /^\s*@?node\s+scripts[\\/]run_gates\.mjs\b(.*)$/m;
+const RUNNER_LINE = /^\s*@?node\s+(?:[\w.-]+[\\/])*scripts[\\/]run_gates\.mjs\b(.*)$/m;
 
 /**
  * The sets the gate runner runs in a text, or null when the text does not run

@@ -43,16 +43,23 @@ import { spawnSync } from "node:child_process";
 import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { CliError, exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
 import { chartLine, range, readChart } from "./build-speed/chart.mjs";
 import { PARTS, runPart } from "./build-speed/parts.mjs";
 import { formatTrees, profileTrees } from "./build-speed/profile.mjs";
+import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { engineIn } from "./lib/engine-in.mjs";
 
 exitOnCrash();
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BUILD_ARGS = ["builder/tbdocs.mjs", "--src", "docs", "--check-audit-index"];
+// The build of a tree, from its root: the engine is where that checkout has it.
+const buildArgs = (tree) => [
+  path.join(engineIn(tree.dir), "builder/tbdocs.mjs"),
+  "--src",
+  "docs",
+  "--check-audit-index",
+];
 const CHART_REL = "assets/images/gantt.svg";
 
 const USAGE = `usage: node scripts/build_speed.mjs <command> [options]
@@ -122,9 +129,10 @@ const tasks = list(values.task);
 // The trees to measure, each with a label for its files: its folder's name, and
 // the position as well when two trees have the same one.
 function trees() {
-  const dirs = (values.tree.length ? values.tree : [ROOT]).map((dir) => path.resolve(dir));
+  const dirs = (values.tree.length ? values.tree : [REPO_ROOT]).map((dir) => path.resolve(dir));
   for (const dir of dirs) {
-    if (!existsSync(path.join(dir, "builder", "tbdocs.mjs"))) usageError(`--tree ${dir}: no builder/tbdocs.mjs there`);
+    if (!existsSync(path.join(dir, engineIn(dir), "builder", "tbdocs.mjs")))
+      usageError(`--tree ${dir}: no builder/tbdocs.mjs there`);
   }
   const names = dirs.map((dir) => path.basename(dir));
   return dirs.map((dir, i) => ({
@@ -134,7 +142,7 @@ function trees() {
 }
 
 function outDir() {
-  const out = path.resolve(values.out ?? path.join(ROOT, ".build-speed"));
+  const out = path.resolve(values.out ?? path.join(REPO_ROOT, ".build-speed"));
   mkdirSync(out, { recursive: true });
   return out;
 }
@@ -150,19 +158,19 @@ function buildOnce(tree, cpus, log) {
   if (cpus === "all") {
     const fd = openSync(log, "w");
     try {
-      status = spawnSync(process.execPath, BUILD_ARGS, { cwd: tree.dir, stdio: ["ignore", fd, fd] }).status;
+      status = spawnSync(process.execPath, buildArgs(tree), { cwd: tree.dir, stdio: ["ignore", fd, fd] }).status;
     } finally {
       closeSync(fd);
     }
   } else if (process.platform === "win32") {
     const mask = ((1n << BigInt(cpus)) - 1n).toString(16);
-    const line = `start "" /affinity ${mask} /b /wait "${process.execPath}" ${BUILD_ARGS.join(" ")} > "${log}" 2>&1`;
+    const line = `start "" /affinity ${mask} /b /wait "${process.execPath}" ${buildArgs(tree).join(" ")} > "${log}" 2>&1`;
     spawnSync("cmd.exe", ["/d", "/s", "/c", `"${line}"`], { cwd: tree.dir, windowsVerbatimArguments: true });
     status = null;
   } else {
     const fd = openSync(log, "w");
     try {
-      status = spawnSync("taskset", ["-c", `0-${cpus - 1}`, process.execPath, ...BUILD_ARGS], {
+      status = spawnSync("taskset", ["-c", `0-${cpus - 1}`, process.execPath, ...buildArgs(tree)], {
         cwd: tree.dir,
         stdio: ["ignore", fd, fd],
       }).status;
@@ -248,7 +256,9 @@ async function serve() {
   let ok = true;
   const lines = [];
   for (const tree of all) {
-    const { runBuild, createWorkerPool } = await import(pathToFileURL(path.join(tree.dir, "builder/tbdocs.mjs")).href);
+    const { runBuild, createWorkerPool } = await import(
+      pathToFileURL(path.join(tree.dir, engineIn(tree.dir), "builder/tbdocs.mjs")).href
+    );
     const scratch = path.join(tree.dir, ".build-speed", "serve");
     const dest = path.join(scratch, "_serve");
     const pool = createWorkerPool();

@@ -53,13 +53,16 @@ import path from "node:path";
 import * as acorn from "acorn";
 import * as walk from "acorn-walk";
 import { exitOnCrash, numberOption, parseCli, printHelpAndExit, withUsageError } from "../lib/cli.mjs";
-import { REPO_ROOT } from "../lib/repo-paths.mjs";
+import { SITE } from "./lib/site.mjs";
+import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 
 exitOnCrash();
 
-const TOOLING_DIRS = ["builder", "scripts", "lib", "book", "plugins", "eval", "wisdom", "indexer", "test", "perf"];
-const VENDORED = [/^book\/lib\/paged\.browser\.js$/, /^builder\/themes\/docs\/vendor\//];
-const LAB = "perf/";
+// The engine's folder, and those of the site's tooling, by the first folder of each glob.
+const siteDirs = new Set((SITE.tooling ?? []).map((g) => g.split("/")[0]).filter((d) => !d.includes("*")));
+const TOOLING_DIRS = [engineRel(""), ...siteDirs, "test"];
+const VENDORED = [/(^|\/)builder\/themes\/docs\/vendor\//];
+const LAB = `${engineRel("perf")}/`;
 const MAX_OCCURRENCES = 40;
 const ARG_HELPERS = new Set(["flag", "opt", "die"]);
 

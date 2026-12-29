@@ -127,7 +127,10 @@ function sectionBody(src, heading) {
 function gatesFromDoc(body) {
   const out = [];
   for (const line of body.split(/\r?\n/)) {
-    const m = /^\s*\d+\.\s+\[`(?:scripts[\\/]([A-Za-z0-9_-]+\.mjs)|test[\\/]([A-Za-z0-9_.-]+\.mjs))/.exec(line);
+    const m =
+      /^\s*\d+\.\s+\[`(?:(?:[\w.-]+[\\/])*scripts[\\/]([A-Za-z0-9_-]+\.mjs)|(?:[\w.-]+[\\/])*test[\\/]([A-Za-z0-9_.-]+\.mjs))/.exec(
+        line,
+      );
     if (m) out.push(gateName(m[1], m[2]));
   }
   return out;
@@ -158,9 +161,10 @@ function commandRuns(src, file) {
     cur = null;
   };
   src.split(/\r?\n/).forEach((line, i) => {
-    const m = /^\s*(&&\s*)?node\s+(?:scripts[\\/]([A-Za-z0-9_-]+\.mjs)|--test\s+test[\\/]([A-Za-z0-9_.-]+\.mjs))/.exec(
-      line,
-    );
+    const m =
+      /^\s*(&&\s*)?node\s+(?:(?:[\w.-]+[\\/])*scripts[\\/]([A-Za-z0-9_-]+\.mjs)|--test\s+(?:[\w.-]+[\\/])*test[\\/]([A-Za-z0-9_.-]+\.mjs))/.exec(
+        line,
+      );
     if (!m) {
       flush();
       return;
