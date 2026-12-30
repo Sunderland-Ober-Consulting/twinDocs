@@ -10,7 +10,7 @@ permalink: /Documentation/Development/Running-Builds
 
 Describes how a `tbdocs` build behaves for the person who runs it: how to read a build that stops, what it refuses to publish, how it notices lost pages, and the markdown it writes for agents. [Build and Generation Tools](Tools-Build#tbdocs) lists the command's flags, and [Page Features](Page-Features) describes what a page may use.
 
-`docs/` stands for the site's source folder on this page, and `_config.yml` is the configuration file in it. Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`.
+`docs/` stands for the site's source folder on this page, and `_config.yml` is the configuration file in it. Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/Sunderland-Ober-Consulting/twinDocs), which a site's repository holds as `modules/twinDocs/`.
 
 * TOC goes here
 {:toc}

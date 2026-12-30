@@ -29,6 +29,11 @@
 // side includes untracked files that are not ignored, which is what a commit
 // of the working tree would hold.
 //
+// An engine that is a submodule of the site's repository is checked out in each
+// worktree too, from the submodule's own repository: on the before side at the
+// commit the site's names there, on the after side at its working tree, by a commit
+// object made the same way.
+//
 // The worktrees need no node_modules of their own: Node resolves packages by
 // walking up from the importing file, and the walk reaches this checkout's.
 // Both builds run tbdocs with --no-fetch-assets and CI=1 in the environment,
@@ -53,7 +58,7 @@ import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { CliError, numberOption, parseCli, refuseTogether } from "../lib/cli.mjs";
-import { REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
+import { ENGINE_ROOT, REPO_ROOT, engineRel } from "../lib/repo-paths.mjs";
 import { engineIn } from "./lib/engine-in.mjs";
 
 const WORK = path.join(REPO_ROOT, ".compare-trees");
@@ -187,9 +192,9 @@ function parseArgs(argv) {
 
 class ToolError extends Error {}
 
-function git(args, { env, allowFail = false } = {}) {
+function git(args, { env, allowFail = false, cwd = REPO_ROOT } = {}) {
   const r = spawnSync("git", args, {
-    cwd: REPO_ROOT,
+    cwd,
     encoding: "utf8",
     env: env ? { ...process.env, ...env } : process.env,
   });
@@ -205,19 +210,31 @@ async function removeWorktrees() {
   for (const side of SIDES) {
     const dir = path.join(WORK, side);
     if (!existsSync(dir)) continue;
+    // The engine's first: git removes no worktree that holds another repository's.
+    const engine = path.join(dir, engineRel(""));
+    if (engine !== dir && existsSync(path.join(engine, ".git")))
+      git(["worktree", "remove", "--force", engine], { allowFail: true, cwd: ENGINE_ROOT });
     git(["worktree", "remove", "--force", dir], { allowFail: true });
     await fs.rm(dir, { recursive: true, force: true });
   }
   git(["worktree", "prune"], { allowFail: true });
+  if (ENGINE_ROOT !== REPO_ROOT) git(["worktree", "prune"], { allowFail: true, cwd: ENGINE_ROOT });
+}
+
+/** The commit of the engine's repository that `commit` has as a submodule; null where the engine is a folder. */
+function engineCommit(commit) {
+  if (ENGINE_ROOT === REPO_ROOT) return null;
+  const entry = git(["ls-tree", commit, "--", engineRel("")]).stdout;
+  return /^160000 commit ([0-9a-f]+)\t/.exec(entry)?.[1] ?? null;
 }
 
 // A commit object holding the working tree as `git add -A` would stage it,
 // made in a copy of the index so that the real one is untouched. Fixed
 // identities keep it independent of the user's configuration; nothing refers
 // to it afterwards, so git's garbage collection removes it in time.
-function snapshotWorkingTree() {
-  const gitDir = path.resolve(REPO_ROOT, git(["rev-parse", "--git-dir"]).stdout.trim());
-  const index = path.join(WORK, "index");
+function snapshotWorkingTree(cwd = REPO_ROOT) {
+  const gitDir = path.resolve(cwd, git(["rev-parse", "--git-dir"], { cwd }).stdout.trim());
+  const index = path.join(WORK, cwd === REPO_ROOT ? "index" : "engine-index");
   const env = {
     GIT_INDEX_FILE: index,
     GIT_AUTHOR_NAME: "compare_trees",
@@ -226,10 +243,11 @@ function snapshotWorkingTree() {
     GIT_COMMITTER_EMAIL: "compare_trees@localhost",
   };
   return fs.copyFile(path.join(gitDir, "index"), index).then(() => {
-    git(["add", "-A"], { env });
-    const tree = git(["write-tree"], { env }).stdout.trim();
+    git(["add", "-A"], { env, cwd });
+    const tree = git(["write-tree"], { env, cwd }).stdout.trim();
     const commit = git(["commit-tree", tree, "-p", "HEAD", "-m", "compare_trees: the working tree"], {
       env,
+      cwd,
     }).stdout.trim();
     return { tree, commit };
   });
@@ -372,11 +390,19 @@ async function main() {
   let failed = true;
   try {
     const after = await snapshotWorkingTree();
-    const unchanged = before !== null && after.tree === git(["rev-parse", `${before}^{tree}`]).stdout.trim();
+    const engine = engineCommit(after.commit) ? await snapshotWorkingTree(ENGINE_ROOT) : null;
     const commits = { before, after: after.commit };
+    const engines = { before: before && engineCommit(before), after: engine?.commit ?? null };
+    const treeOf = (commit, cwd) => git(["rev-parse", `${commit}^{tree}`], { cwd }).stdout.trim();
+    const unchanged =
+      before !== null &&
+      after.tree === treeOf(before) &&
+      (!engine || engine.tree === treeOf(engines.before, ENGINE_ROOT));
     const dest = { before: beforeTree };
     for (const side of sides) {
       git(["worktree", "add", "--detach", path.join(WORK, side), commits[side]]);
+      if (engines[side])
+        git(["worktree", "add", "--detach", path.join(WORK, side, engineRel("")), engines[side]], { cwd: ENGINE_ROOT });
       dest[side] = path.join(WORK, side, ".compare-out", "site");
     }
     const beforeName = beforeTree ? `the tree ${beforeTree}` : `${opts.before} (${before.slice(0, 9)})`;

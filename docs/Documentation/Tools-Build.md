@@ -11,7 +11,7 @@ permalink: /Documentation/Development/Tools-Build
 
 Builds the site and the PDF book, compares two builds, and regenerates the committed files that the build or a maintainer reads: the webfonts, the book's fonts and the diagram font metrics. The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
 
-Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too, except [`tbdocs.mjs`](#tbdocs). `docs/` stands for the site's source folder. `plugins/twinbasic/` and `add-in/` are folders of the twinBASIC documentation's repository.
+Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/Sunderland-Ober-Consulting/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too, except [`tbdocs.mjs`](#tbdocs). `docs/` stands for the site's source folder. `plugins/twinbasic/` and `add-in/` are folders of the twinBASIC documentation's repository.
 
 * TOC goes here
 {:toc}
@@ -199,7 +199,7 @@ Builds the site twice and compares the online, offline and PDF trees byte for by
 
 Both builds load their packages from the one `node_modules`, so a change to a dependency looks the same on both sides. For one, run the tool with `--keep` before the change and copy `.compare-trees/before/.compare-out` to a folder outside `.compare-trees/`. After the change, `--before-tree <copy>/site` builds only the working tree and compares it with the copy, whose `site-offline` and `site-pdf` folders sit beside `site`.
 
-Both builds run from git worktrees under `.compare-trees/` (gitignored), without touching the index or the working tree, with `tbdocs --no-fetch-assets` and `CI=1`, so the committed baselines are never written.
+Both builds run from git worktrees under `.compare-trees/` (gitignored), without touching the index or the working tree. An engine that is a submodule is checked out in them too, for the commit as that commit names it, and for the working tree as it is. The builds run with `tbdocs --no-fetch-assets` and `CI=1`, so the committed baselines are never written.
 
 Three regions differ between any two builds and are replaced before the comparison: the build's timings in `assets/images/gantt.svg`, the same chart inlined into the [Build Info](BuildInfo) page, and the PDF title page's build line. Everything else must match.
 

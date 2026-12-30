@@ -16,3 +16,8 @@
 # (~190 MB). The subset .woff2 it produces ARE committed, under
 # builder/themes/docs/assets/fonts/ -- only the archives are throwaway.
 /.font-cache/
+
+# scripts/compare_trees.mjs: the git worktrees, both built trees and both build logs.
+/.compare-trees/
+# scripts/build_speed.mjs: each measured build's log and Gantt chart.
+/.build-speed/

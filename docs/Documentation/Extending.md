@@ -11,18 +11,18 @@ permalink: /Documentation/Development/Extending
 
 How to extend `tbdocs` --- a new pipeline task, a markdown-it plugin, a render-worker sub-stage, a plug-in, a theme, a verification gate or a build-time count --- and how to change one that already exists. Read [tbdocs Builder](Builder) first for the architecture and [Pipeline Stages](Pipeline-Stages) for the data contracts each task uses.
 
-Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too, except [`tbdocs.mjs`](Tools-Build#tbdocs), which starts in the root of the site's repository: `<engine>` stands for the path from there to the engine's folder. `docs/` stands for the site's source folder.
+Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/Sunderland-Ober-Consulting/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too, except [`tbdocs.mjs`](Tools-Build#tbdocs), which starts in the root of the site's repository: `<engine>` stands for the path from there to the engine's folder. `docs/` stands for the site's source folder.
 
 * TOC goes here
 {:toc}
 
 ## The extension points
 
-**Pipeline task** --- a new entry in the static `TASKS` graph in [`tbdocs.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/tbdocs.mjs). The task declares its predecessors and either runs on the main thread or dispatches to a worker handler. A task that only one site needs belongs in a plug-in instead.
+**Pipeline task** --- a new entry in the static `TASKS` graph in [`tbdocs.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/tbdocs.mjs). The task declares its predecessors and either runs on the main thread or dispatches to a worker handler. A task that only one site needs belongs in a plug-in instead.
 
-**Markdown-it plugin** --- a function that configures the shared markdown-it instance, registered in `createMarkdownIt` in [`render.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/render.mjs). Each render worker builds its own markdown-it from that factory, so the plugin runs on every page.
+**Markdown-it plugin** --- a function that configures the shared markdown-it instance, registered in `createMarkdownIt` in [`render.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/render.mjs). Each render worker builds its own markdown-it from that factory, so the plugin runs on every page.
 
-**Render-worker sub-stage** --- a transformation slotted into the per-chunk render handler in [`cpu-worker.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/cpu-worker.mjs), between two existing sub-stages (`renderPhase` → `computeChunkSeo` → the theme's document → offline → `deriveSearchEntries`). Use it for per-page CPU work that should run in parallel with the page render.
+**Render-worker sub-stage** --- a transformation slotted into the per-chunk render handler in [`cpu-worker.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/cpu-worker.mjs), between two existing sub-stages (`renderPhase` → `computeChunkSeo` → the theme's document → offline → `deriveSearchEntries`). Use it for per-page CPU work that should run in parallel with the page render.
 
 **Plug-in** --- a module that `_config.yml` names, which adds a site's own tasks, options, counts, checks and page markup to the build without a change to `builder/`. What the twinBASIC documentation adds is one, in `plugins/twinbasic/` of its repository. See [Writing a plug-in](#writing-a-plug-in). A markdown-it plugin, above, is a different thing: it is part of the builder.
 
@@ -30,7 +30,7 @@ Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/
 
 **Verification gate** --- a script under `scripts/`, run after the build by `check.bat` or `test.bat`, that decides whether what the build produced is acceptable. It changes nothing in `TASKS` or the plugin chain; see [Adding a verification gate](#adding-a-verification-gate), which also says which wrapper it belongs in.
 
-**Build-time count** --- a named number the build derives and substitutes into prose, written `{{tbdocs:<name>}}` on a page. A new one is an entry in the plug-in's [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/plugins/twinbasic/counts.mjs), or, for a count any site could use, in `deriveCounts` in [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/counts.mjs) plus a row in the table on [Page Features](Page-Features#counts); see [Adding a build-time count](#adding-a-build-time-count).
+**Build-time count** --- a named number the build derives and substitutes into prose, written `{{tbdocs:<name>}}` on a page. A new one is an entry in the plug-in's [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/plugins/twinbasic/counts.mjs), or, for a count any site could use, in `deriveCounts` in [`counts.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/counts.mjs) plus a row in the table on [Page Features](Page-Features#counts); see [Adding a build-time count](#adding-a-build-time-count).
 
 **Styling is not an extension point.** This documentation's style rules are in `docs/_sass/custom/custom.scss`, the docs theme's under `builder/themes/docs/sass/`, and neither needs a change to the task graph or the plugin chain. See [Project styling](Builder#project-styling) for where each rule belongs, the two-compilation model, and the dark-mode specificity trap: a rule that loses it applies in light mode and silently does not in dark.
 
@@ -95,7 +95,7 @@ Run `node scripts/check_code_regions.mjs --verbose` to see each region before an
 usually shows which rewrite did it.
 
 The rewrites in `render.mjs` run over raw markdown, before markdown-it parses it, so a rewrite
-cannot tell prose from code. [`lib/markdown.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/lib/markdown.mjs)
+cannot tell prose from code. [`lib/markdown.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/lib/markdown.mjs)
 decides what is code, by a block parse:
 
 - `blockRegions` lists the fences, code blocks and HTML blocks with their lines.
@@ -579,7 +579,7 @@ export function createMarkdownIt(ctx) {
 
 Run `build.bat` and open an affected page. **`serve.bat` will not show a plugin change**: its worker pool is persistent, so a running preview keeps the old plugin (see the NOTE at the top of this page). Ctrl+C and re-run it first. A plugin that traverses the full token stream on every page runs N+1 times per build (main thread plus N workers), so check the per-task render timing in the summary or the Gantt chart for a spike.
 
-Then write a unit test in [`test/render.test.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/test/render.test.mjs), which builds the site's own `createMarkdownIt` and renders small inputs, one plugin per `describe` block. The build compares whole pages, so a plugin that is wrong only on input no page holds passes it; the test pins that input. Run it alone with `node --test test/render.test.mjs`; `test.bat` and both CI workflows run it too.
+Then write a unit test in [`test/render.test.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/test/render.test.mjs), which builds the site's own `createMarkdownIt` and renders small inputs, one plugin per `describe` block. The build compares whole pages, so a plugin that is wrong only on input no page holds passes it; the test pins that input. Run it alone with `node --test test/render.test.mjs`; `test.bat` and both CI workflows run it too.
 
 Then run `test.bat`, which judges a `render.mjs` edit. Two of its gates read this file: `check_regex_safety.mjs` refuses a regex that can backtrack exponentially, and `check_code_regions.mjs` refuses a pre-render rewrite that alters the contents of a code fence or code span.
 
@@ -741,7 +741,7 @@ The module that `render` names default-exports up to three things:
 - `calloutLabel(text, page)` reads the label in a callout's `> [!NOTE] label` line. It returns `{ tags }`, the texts to draw beside the callout's title, or `{ error }`, which stops the build. Only one plug-in may have it. Without one, a label is drawn as it is written.
 - `boxes`, `{ name: "css-class" }`, defines boxes with a title, written `> [!NAME] title`. The site's stylesheet draws the class.
 
-The opening comment of [`plugins.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/plugins.mjs) is the full contract, with the exact moment of each call.
+The opening comment of [`plugins.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/plugins.mjs) is the full contract, with the exact moment of each call.
 
 ### 4. Verify
 
@@ -819,7 +819,7 @@ Write each URL from the site's root, with the config's `baseurl` before it, as t
 | `offlineAssets` | `{ "<path>": change }` | The assets that differ in the offline tree. `change(text)` returns `{ text, warnings }`; `null` leaves the asset out of that tree. |
 | `llmsNote` | `({ config, url }) => string` | Sentences for the opening paragraph of `llms.txt`, after the plug-ins'. |
 
-The opening comment of [`theme.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/theme.mjs) is the full contract.
+The opening comment of [`theme.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/theme.mjs) is the full contract.
 
 ### 3. Override part of a theme
 
@@ -928,7 +928,7 @@ Two shapes qualify. Most names count things `discover` already found: pages unde
    a function beside the others, returning a number from the pages and static files it is
    given, and a line in the object `referenceCounts` returns. That object's keys are the
    names a page may use, so nothing else registers it. The builder's own
-   [`counts.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/counts.mjs)
+   [`counts.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/counts.mjs)
    has only the counts any site has: `pages`, `staticFiles` and `redirectStubs`.
 2. **Add the row** to the name table on [Page Features](Page-Features#counts), or, for a
    plug-in's name, to the site's own list of its names. An undocumented name is one nobody
@@ -981,7 +981,7 @@ These four are not kept in step with each other: a task can be named in a member
 
 ### What not to update
 
-A grep for a task name also hits `builder/`, which holds design documents at three life stages. [`builder/README.md`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/README.md)'s Documentation list says which is which, and marks two classes as not maintained reference:
+A grep for a task name also hits `builder/`, which holds design documents at three life stages. [`builder/README.md`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/README.md)'s Documentation list says which is which, and marks two classes as not maintained reference:
 
 - **`REVIEW-*.md` and `PLAN-REVIEW-*.md`** --- frozen audit snapshots of a commit range. Editing one to match a later change destroys its value.
 - **`PLAN-scheduler.md`** --- the superseded push-based scheduler design, kept for its reasoning. `PLAN-sab-pull-scheduler.md` is the current one.

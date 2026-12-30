@@ -10,7 +10,7 @@ permalink: /Documentation/Development/PDF-Generation
 
 Internals of the two-stage PDF pipeline: `tbdocs` Phase 8 assembles the book's source, `book.html`, in memory, then the same build sets the book from it with the book's typesetter, the modules under `book/typeset/`, and writes the volumes into `_site-pdf/` as PDFs, one per volume. The typesetter is Node code in this repository. It starts no browser and uses no layout or PDF library. Read this when changing the book's look, adding a construct the book's pages may hold, or modifying the typesetter.
 
-Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too. `docs/` stands for the site's source folder.
+Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/Sunderland-Ober-Consulting/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too. `docs/` stands for the site's source folder.
 
 * TOC goes here
 {:toc}

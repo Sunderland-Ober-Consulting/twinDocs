@@ -5,8 +5,10 @@ compare and measure what it builds. This file is the contract of the engine's ow
 session needs before touching anything. The files below hold the rules that one kind of work needs, and
 the reasons. None of them is loaded automatically.
 
-While the engine is `modules/twinDocs` in the twinBASIC documentation's repository, that repository's
-`WIP.md` is the contract, and it holds these rules too. Change a rule in both.
+The twinBASIC documentation's repository has the engine as the submodule `modules/twinDocs`, pinned at a
+release tag, and its `WIP.md` says how the pin moves. A change to the engine is made here, on `main`. It is
+tried in that site before it is released: check the commit out in its `modules/twinDocs`, and run its
+`build.bat`, its gates and `compare_trees.mjs`.
 
 | About to | Read first |
 |---|---|
@@ -18,7 +20,7 @@ While the engine is `modules/twinDocs` in the twinBASIC documentation's reposito
 | run axe outside Chromium | [WIP.AxeCompat.md](WIP.AxeCompat.md) |
 | change the site search | [WIP.Search.md](WIP.Search.md) |
 | change what a text browser shows, or how a picture in two themes is written | [WIP.TextBrowsers.md](WIP.TextBrowsers.md) |
-| go on with making the engine a repository of its own | [WIP.Engine.md](WIP.Engine.md) |
+| know why the engine and its plug-ins are cut as they are, or publish one of its pages in a site | [WIP.Engine.md](WIP.Engine.md) |
 
 The public pages are in [docs/Documentation/](docs/Documentation/). The sites that use the engine publish
 them too, and the rules for such a page are in [WIP.Engine.md](WIP.Engine.md#phases).
@@ -44,8 +46,8 @@ The engine's tools can run under **PicoLanes**
 machine's processors among every project's jobs, and **Drover**, the runner that runs a job under it.
 
 - **Every tool works without it.** Its Drover mode is a flag, and CI has no Drover.
-- **The clone is the submodule `modules/PicoLanes` of the repository that holds the site**, pinned at a
-  release tag. Moving the pin is the owner's word, and so is `MIN_RELEASE` in `scripts/lib/lanes.mjs`,
+- **The clone is the submodule `modules/PicoLanes` of the repository that holds the site**, this one or the
+  one that has the engine as a submodule, pinned at a release tag. Moving the pin is the owner's word, and so is `MIN_RELEASE` in `scripts/lib/lanes.mjs`,
   which does not move with the clone. Nothing in the clone is edited from here.
 - **On a development machine, anything that runs longer than a second or two runs as a Drover job**: a
   tool's own `--drover`, or `node scripts/drover_one.mjs -- <command>`. `--wide` is for a command that runs

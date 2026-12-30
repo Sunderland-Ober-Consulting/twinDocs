@@ -11,7 +11,7 @@ permalink: /Documentation/Development/Tools-Toolchain-Tests
 
 Tests the build engine rather than the documentation: the engine's gates among those `test.bat` runs, which would still mean something with no page in the tree, and [`run_gates.mjs`](#run-gates), which runs every gate of `test.bat` and `check.bat`. The command-line conventions every tool shares are under [Command-line conventions](Tools#command-line-conventions).
 
-Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too. `docs/` stands for the site's source folder.
+Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/Sunderland-Ober-Consulting/twinDocs), which a site's repository holds as `modules/twinDocs/`. The commands are run from that folder too. `docs/` stands for the site's source folder.
 
 * TOC goes here
 {:toc}
@@ -168,7 +168,7 @@ Exit codes: **0** every gate passed; **1** a gate failed, was ended at the timeo
     node scripts/check_lint.mjs
     node scripts/check_lint.mjs --staged
 
-Runs Biome, pinned to an exact version, over the tooling: `builder/`, `scripts/`, `lib/`, `book/`, `test/`, the docs theme's scripts in `builder/themes/docs/assets/js/`, and the site's own tools, less the exceptions that `biome.jsonc` lists and explains. There are two such files, which Biome reads in one run: `biome.jsonc` in the engine's folder, and the one at the root of the site's repository for the rest. It runs `biome check`, which lints and checks formatting in one pass. No browser, no built tree, a fraction of a second.
+Runs Biome, pinned to an exact version, over the tooling: `builder/`, `scripts/`, `lib/`, `book/`, `test/`, the docs theme's scripts in `builder/themes/docs/assets/js/`, and the site's own tools, less the exceptions that `biome.jsonc` lists and explains. Where the engine is a submodule of a site's repository, there are two such files, and Biome runs once for each: over the site, by the one at its root, and over the engine, by the engine's own. It runs `biome check`, which lints and checks formatting in one pass. No browser, no built tree, a fraction of a second.
 
 The lint rules are Biome's correctness and suspicious groups, which find defects; none is about style. Each `biome.jsonc` names the few it turns off and the one it adds, `noUndeclaredVariables`, each with its reason. It declares the page globals --- `axe`, `Paged` --- only for the files whose code runs in that page.
 
@@ -176,11 +176,11 @@ Style belongs to the formatter, configured in the same files. A file it would ch
 
 **Warnings fail as well as errors.** Biome reports an unused import or variable as a warning and exits 0, so a plain `npx biome lint` passes a file full of them. The gate also refuses to pass when Biome could not lint. Biome exits 1 for a broken `biome.jsonc`, as it does for a finding, and 0 for a scope that matches no script at all. The gate reads the summary Biome writes beside its usual output to tell these apart.
 
-Lint before every commit that touches one of those folders, or let the pre-commit hook do it. The twinBASIC documentation's `.githooks/pre-commit` runs this gate with `--staged` on the scripts the commit adds or changes, as they are in the working tree, and runs nothing else. Biome skips staged scripts its scope excludes, and a commit that stages no script returns before Biome starts. Enable the hook in a clone with:
+Lint before every commit that touches one of those folders, or let the pre-commit hook do it. `.githooks/pre-commit`, which the engine's repository and the twinBASIC documentation's both have, runs this gate with `--staged` on the scripts the commit adds or changes, as they are in the working tree, and runs nothing else. Biome skips staged scripts its scope excludes, and a commit that stages no script returns before Biome starts. Enable the hook in a clone with:
 
     git config core.hooksPath .githooks
 
-A clone without the hook is still checked, because `test.bat` and both CI workflows run this gate over the whole scope. `.git-blame-ignore-revs` lists the commit that first applied the formatter, so that `git blame` looks through it. GitHub reads that file by itself; a clone must be told to:
+A clone without the hook is still checked, because `test.bat` and both CI workflows run this gate over the whole scope. The twinBASIC documentation's `.git-blame-ignore-revs` lists the commit that first applied the formatter, so that `git blame` looks through it. GitHub reads that file by itself; a clone must be told to:
 
     git config blame.ignoreRevsFile .git-blame-ignore-revs
 

@@ -11,7 +11,7 @@ permalink: /Documentation/Development/Pipeline-Stages
 
 Interface reference for `tbdocs`. The first half covers every task in the scheduler's DAG, grouped by the Gantt sections (Seeds / Spine / Render / Write / Check); the search index's tasks, which the chart draws as Index, are under Write. The second half covers every module and its exports.
 
-Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`. `docs/` stands for the site's source folder. `plugins/twinbasic/`, `indexer/` and `add-in/` are folders of the twinBASIC documentation's repository, whose plug-in this page describes as well.
+Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/Sunderland-Ober-Consulting/twinDocs), which a site's repository holds as `modules/twinDocs/`. `docs/` stands for the site's source folder. `plugins/twinbasic/`, `indexer/` and `add-in/` are folders of the twinBASIC documentation's repository, whose plug-in this page describes as well.
 
 For design rationale and a tour, see [tbdocs Builder](Builder). To add a task or markdown-it plugin, see [Extending the Builder](Extending).
 
@@ -99,7 +99,7 @@ Also produced by `discover`. Every file that is not a page --- images, fonts, pr
 
 ## Scheduler-level concepts
 
-Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/tbdocs.mjs). [`scheduler.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/scheduler.mjs) and [`sab-scheduler.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/sab-scheduler.mjs) read these definitions at startup (to lay out the SAB) and at runtime (to dispatch task bodies).
+Every task is an entry in the static `TASKS` object in [`tbdocs.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/tbdocs.mjs). [`scheduler.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/scheduler.mjs) and [`sab-scheduler.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/sab-scheduler.mjs) read these definitions at startup (to lay out the SAB) and at runtime (to dispatch task bodies).
 
 ### Task definition fields
 
@@ -469,7 +469,7 @@ Barrier over every `render:i`. Unblocks `symbolPlace`, `searchEntries` and `book
 > one build in three. Its `execute()` now asserts that every page has `renderedContent`.
 > **A dynamic barrier must list every chunk task in `expected`, even when its own
 > `execute()` ignores the inputs.** See
-> [PLAN-sab-pull-scheduler.md](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/PLAN-sab-pull-scheduler.md).
+> [PLAN-sab-pull-scheduler.md](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/PLAN-sab-pull-scheduler.md).
 
 ---
 
@@ -1217,7 +1217,7 @@ Pure-compute rewrite helpers, split from `offline.mjs` so `cpu-worker.mjs` can i
 | `offlineExcluded` | `(rel, patterns) → boolean` | Returns `true` when a site-relative path matches any `offline_exclude` glob from `_config.yml`. It is `matchesAny` of `fnmatch.mjs`. |
 | `posixDirname` | `(rel) → string` | POSIX directory component of a relative path. |
 | `fileDirSegsFromRel` | `(rel) → string[]` | Splits a destination path into directory segments. |
-| `computeRelative`, `resolveRaw`, `computeRelUrl`, `buildSegs`, `decode`, `getPageCache`, `rewriteHtml`, `rewriteCss` | various | Internal helpers; see [`offline-rewrite.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/offline-rewrite.mjs) for the per-symbol descriptions. |
+| `computeRelative`, `resolveRaw`, `computeRelUrl`, `buildSegs`, `decode`, `getPageCache`, `rewriteHtml`, `rewriteCss` | various | Internal helpers; see [`offline-rewrite.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/offline-rewrite.mjs) for the per-symbol descriptions. |
 
 ### `pdf.mjs`
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The lint gate: the pinned Biome over the scope biome.jsonc names, through
-// `biome check`, which lints and checks formatting in one pass. The site's
-// biome.jsonc is at the repository root and the engine's own in its folder; Biome
-// reads both in one run, each for the files under it.
+// `biome check`, which lints and checks formatting in one pass. Where the engine is a
+// submodule of a site's repository, Biome runs twice: over the site, by the biome.jsonc
+// at its root, and over the engine, by the engine's own.
 //
 // The lint rules are the ones that find defects -- Biome's correctness and
 // suspicious groups -- and none about style. Moving and deleting code leaves
@@ -27,7 +27,8 @@
 // which is how the pre-commit hook in .githooks/ runs it. Biome keeps those
 // its scope includes, and a commit whose scripts it excludes checks none and
 // is clean. A commit that stages no script returns before Biome starts. A
-// partly staged file is checked as it is in the working tree.
+// partly staged file is checked as it is in the working tree. The index is that of the
+// repository it is started in, the engine's or the site's: git starts a hook there.
 //
 //   node scripts/check_lint.mjs              # the whole scope: test.bat and CI
 //   node scripts/check_lint.mjs --staged     # the staged scripts: the hook
@@ -83,19 +84,28 @@ if (cli.tokens.length > (cli.values.staged ? 1 : 0)) {
 }
 const staged = cli.values.staged;
 
+// The repositories linted: with --staged, the one a commit is being made in.
+function repositories() {
+  const all = [...new Set([REPO_ROOT, ENGINE_ROOT])];
+  if (!staged || all.length === 1) return all;
+  const inEngine = path.relative(ENGINE_ROOT, process.cwd()).split(path.sep)[0] !== "..";
+  return [inEngine ? ENGINE_ROOT : REPO_ROOT];
+}
+
 // The scripts the next commit adds or changes that are still on disk, by the
 // extensions the scope in biome.jsonc is made of: the scripts, and biome.jsonc.
-function stagedScripts() {
+function stagedScripts(root) {
   const r = spawnSync("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"], {
-    cwd: REPO_ROOT,
+    cwd: root,
     encoding: "utf8",
   });
   if (r.error) cannotLint(`could not run git: ${r.error.message}`);
   if (r.status !== 0) cannotLint(`git diff --cached failed: ${r.stderr.trim()}`);
-  return r.stdout.split("\0").filter((f) => /\.(?:m?js|jsonc)$/.test(f) && existsSync(path.join(REPO_ROOT, f)));
+  return r.stdout.split("\0").filter((f) => /\.(?:m?js|jsonc)$/.test(f) && existsSync(path.join(root, f)));
 }
 
-const scripts = staged ? stagedScripts() : [];
+const roots = repositories();
+const scripts = staged ? stagedScripts(roots[0]) : [];
 if (staged && !scripts.length) process.exit(0);
 
 let biome;
@@ -119,27 +129,38 @@ function readSummary(file) {
   return { checked: checked ? Number(checked[1]) : null, found };
 }
 
-const dir = mkdtempSync(path.join(os.tmpdir(), "check_lint-"));
-let run;
-let summary;
-try {
-  const file = path.join(dir, "summary.txt");
-  const args = ["check", "--error-on-warnings", "--reporter=default", "--reporter=summary", `--reporter-file=${file}`];
-  if (staged) args.push("--no-errors-on-unmatched", "--", ...scripts);
-  run = spawnSync(process.execPath, [biome, ...args], { cwd: REPO_ROOT, stdio: ["ignore", "inherit", "inherit"] });
-  summary = readSummary(file);
-} finally {
-  rmSync(dir, { recursive: true, force: true });
+// Biome over the repository at `root`: whether it found anything.
+function lint(root) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "check_lint-"));
+  let run;
+  let summary;
+  try {
+    const file = path.join(dir, "summary.txt");
+    const args = [
+      "check",
+      "--error-on-warnings",
+      "--reporter=default",
+      "--reporter=summary",
+      `--reporter-file=${file}`,
+    ];
+    if (staged) args.push("--no-errors-on-unmatched", "--", ...scripts);
+    run = spawnSync(process.execPath, [biome, ...args], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
+    summary = readSummary(file);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+
+  if (run.error) cannotLint(`could not start Biome: ${run.error.message}`);
+  if (!summary) cannotLint(`Biome stopped before linting (exit ${run.status}); its message is above`);
+  if (run.status !== 0) {
+    if (summary.found > 0) return true;
+    cannotLint(`Biome failed without a finding (exit ${run.status}); its message is above`);
+  }
+  if (summary.checked === null) cannotLint("Biome's summary does not say how many files it checked");
+  // The whole scope has to reach a script; the count includes the biome.jsonc.
+  if (!staged && summary.checked <= 1)
+    cannotLint(`Biome checked no script in ${root}: the scope its biome.jsonc names matches none`);
+  return false;
 }
 
-if (run.error) cannotLint(`could not start Biome: ${run.error.message}`);
-if (!summary) cannotLint(`Biome stopped before linting (exit ${run.status}); its message is above`);
-if (run.status !== 0) {
-  if (summary.found > 0) process.exit(1);
-  cannotLint(`Biome failed without a finding (exit ${run.status}); its message is above`);
-}
-if (summary.checked === null) cannotLint("Biome's summary does not say how many files it checked");
-// The whole scope has to reach a script; the count includes each biome.jsonc.
-const configs = [...new Set([REPO_ROOT, ENGINE_ROOT])].filter((dir) => existsSync(path.join(dir, "biome.jsonc")));
-if (!staged && summary.checked <= configs.length)
-  cannotLint("Biome checked no script: the scope biome.jsonc names matches none");
+if (roots.map(lint).some(Boolean)) process.exit(1);

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lints the scripts this commit stages and checks their formatting with the pinned
+# Biome, through scripts/check_lint.mjs --staged. It runs nothing else, and a commit
+# that stages no script returns before Biome starts.
+#
+# Enable it in a clone:  git config core.hooksPath .githooks
+#
+# Git runs a hook from the top of the working tree. .gitattributes keeps this file LF.
+exec node scripts/check_lint.mjs --staged

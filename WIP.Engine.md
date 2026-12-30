@@ -5,32 +5,15 @@ the twinBASIC documentation. The engine stands on its own and the twinBASIC laye
 plug-ins, while the twinBASIC documentation's three output trees stay byte for byte what they
 are at every step. The plan was settled with the owner on 2026-12-28.
 
-**Where things stand** (2026-12-30): phases 1 to 3 are done, and so are phase 4's first nineteen
-steps, a trial build of the page and the steps it added to phase 4, so phase 4 is done. **Phase 5, the docs theme, is done too, and so is
-phase 6**: the engine is in `modules/twinDocs`, with its own `package.json` and lint config. **Phase 7 is
-done too**: the page is built, served and checked with the engine, and has markdown copies, an offline
-tree and a PDF in each of its languages. **Phase 8, the engine's own repository, has begun**: the
-engine passes its own gates alone, over a site of its own that holds its public pages, and its steps 1 to 11 are done. **The next
-one is step 12**, the cut: "Next, in this order" at the end of [Phases](#phases) plans it. Three add-in lanes fail on BETA 1064
-(the twinBASIC documentation's `WIP.BugHunt.md`); the engine did not cause it,
-and nobody has looked into it yet.
+**Where things stand** (2026-12-30): every phase is done. The engine is this repository, and the twinBASIC
+documentation has it as the submodule `modules/twinDocs`. This file stays for its reasons: the owner's
+decisions, the plug-in levels, what each step decided, and the rules for a page that a site publishes too.
+What was not done is under [Open](#open).
 
-- **The worktree** is `.claude/worktrees/engine-plugin-files` (branch `engine-plugin-files`), built,
-  with its `node_modules` junction. The owner has the finished steps fast-forwarded to `staging` as they are done (2026-12-29); pushing is the owner's. The branch and `staging` are level.
-  Its `modules/PicoLanes` is empty, and the tools take the main checkout's.
-- **How a step is checked and finished**: a build (`drover_one.mjs -- node
-  modules/twinDocs/builder/tbdocs.mjs --src docs --check-audit-index`, with `--no-book` unless the book
-  changed), `compare_trees.mjs` when the step is to change no output, the trial site below when it
-  touches the engine's pages, then `run_gates.mjs --set test` and `--set check`, which can run at the
-  same time. `git add` new files first: `check_engine_boundary.mjs` reads what git tracks. Then the
-  commit, and `git -C <main checkout> merge --ff-only engine-plugin-files`.
-- **The help add-in's lanes passed after phase 5** (2026-12-29): `help`, `help-offline`,
-  `keys-help` and `symbols`. Run them again after a step that touches what the add-in reads. From Git
-  Bash, start them with `node scripts/addin_test.mjs --drover --only '^(help|...)$'`: `cmd` cuts the
-  wrapper's command line at the `|`.
-
-Paths in this file's text are from the root of the twinBASIC documentation's repository, which holds the
-engine as `modules/twinDocs`; the target of a link is from the engine's folder.
+The steps were taken in the twinBASIC documentation's repository, where the engine was a folder, so a path in
+this file's text is from that repository's root; the target of a link is from this one's. That repository's
+`WIP.EngineBoundary.md`, `scripts/check_engine_boundary.mjs` and `scripts/extract_engine_history.py`, named
+below, went with the last step: its git history has them.
 
 ## Scope
 
@@ -792,18 +775,17 @@ early, not after it has set.
      - A file split off from one of the site's (`biome.jsonc`, `package.json`, `twindocs.site.mjs`, the
        wrappers, the job files) starts where it was split.
 
-   **Next, in this order:**
-   - **To try the engine as a repository of its own**: copy what `git ls-files` lists in
-     `modules/twinDocs` to a scratch folder, take `"root": false` out of its `biome.jsonc`, give it a
-     `node_modules` junction, clone PicoLanes into its `modules/PicoLanes` at this repository's pin, `git init`
-     and commit. Then, there: `node builder/tbdocs.mjs --src docs
-     --no-fetch-assets --check-audit-index`, and `node scripts/run_gates.mjs` with `--set test` and with
-     `--set check`. Take the junction away on its own before the folder.
-   - **Step 12, the cut**, once the owner has pushed the engine's repository. If a commit has touched
-     `modules/twinDocs` since the history was made, it is made again first. Then: the engine's repository gets the submodule `modules/PicoLanes`, at the tag this repository
-     pins (its `.gitmodules` is there, and says nothing until then), `"root": false` goes, a lock file comes, and `modules/twinDocs` here becomes the
-     submodule, with CI checking it out. The GitHub links of the engine's pages and `gh_edit_source` go
+   - **Step 12, the cut**, meant to change output: the GitHub links and the edit links of the engine's pages lead
      to its repository.
+     - **The engine has a lock file**, made from the documentation's, so that both have the same version of
+       each package, and PicoLanes at the tag the documentation pins.
+     - **Biome runs once for each repository.** A second root configuration under a site's is an error to it,
+       so the site's leaves `modules/` out unread, and `check_lint.mjs` starts it twice. With `--staged`
+       it reads the index of the repository a commit is being made in.
+     - **`compare_trees.mjs` checks the submodule out in both of its worktrees**, where git leaves its folder
+       empty, so a change to the engine is still compared before it is released.
+     - **A site is given a release tag.** The first is `v0.1.0`. A release that changes a site's output says so
+       in its commit, since such a pin is the owner's word.
 
 ## Open
 

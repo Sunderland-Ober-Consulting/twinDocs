@@ -1,7 +1,6 @@
 // What the engine's gates and tools need to know of the engine's own site, the one
-// in docs/, when the engine is a repository of its own. scripts/lib/site.mjs says
-// what each part is. Where the engine is a folder of a site's repository, that
-// site's module is read in place of this one (siteRootOf in lib/repo-paths.mjs).
+// in docs/. scripts/lib/site.mjs says what each part is. Where the engine is a
+// submodule of a site's repository, that site's module is read in place of this one (siteRootOf in lib/repo-paths.mjs).
 
 import { ENGINE_GATES } from "./scripts/lib/gates.mjs";
 

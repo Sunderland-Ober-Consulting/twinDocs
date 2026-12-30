@@ -10,7 +10,7 @@ permalink: /Documentation/Development/Page-Features
 
 Describes what `tbdocs` offers to the author of a page, beyond plain markdown: the files that may sit beside the pages, index entries for the search, counts the build fills in, page shortcuts, diagrams and pictures. [Running a Build](Running-Builds) describes what a build does with the pages.
 
-`docs/` stands for the site's source folder on this page, and `_config.yml` is the configuration file in it. Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/twinbasic/documentation/tree/main/modules/twinDocs), which a site's repository holds as `modules/twinDocs/`.
+`docs/` stands for the site's source folder on this page, and `_config.yml` is the configuration file in it. Paths that start with `builder/`, `lib/`, `book/`, `perf/`, `scripts/` or `test/` are in the build engine's folder, [twinDocs](https://github.com/Sunderland-Ober-Consulting/twinDocs), which a site's repository holds as `modules/twinDocs/`.
 
 * TOC goes here
 {:toc}
@@ -69,7 +69,7 @@ the wrong one quietly undoes the allowlist. Decide whether you are adding a
 A **type** is an extension the site will go on using --- a new image format, a new
 font format --- so the next file of that kind publishes without further thought.
 Add the extension to `SOURCE_EXTENSIONS` in
-[`builder/publish-policy.mjs`](https://github.com/twinbasic/documentation/blob/main/modules/twinDocs/builder/publish-policy.mjs)
+[`builder/publish-policy.mjs`](https://github.com/Sunderland-Ober-Consulting/twinDocs/blob/main/builder/publish-policy.mjs)
 in the same commit as the file.
 
 A **file** is one particular download or sample whose extension you would not

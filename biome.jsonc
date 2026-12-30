@@ -4,12 +4,8 @@
   // that find defects -- the correctness and suspicious groups -- and nothing
   // about style; the formatter owns style.
   //
-  // Complete in itself, so that the engine is held to it wherever it is
-  // developed. It is nested in the site's configuration while the engine is a
-  // folder of the site's repository: Biome reads it for the files under this
-  // folder in place of the site's, and every path in it starts here.
-  // scripts/check_lint.mjs runs both.
-  "root": false,
+  // A site that has the engine as a submodule leaves its folder out of its own
+  // configuration, and scripts/check_lint.mjs runs Biome once for each.
   "files": {
     "includes": [
       "biome.jsonc",

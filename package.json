@@ -1,6 +1,6 @@
 {
   "name": "twindocs",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "twinDocs: the static site generator tbdocs, the PDF book's typesetter, and the gates and tools that check what they build.",
   "license": "MIT",
@@ -28,5 +28,9 @@
     "pdf-lib": "1.17.1",
     "puppeteer": "25.0.4",
     "recheck": "4.5.0"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.5.6": true,
+    "puppeteer@25.0.4": true
   }
 }
