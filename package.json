@@ -1,6 +1,6 @@
 {
   "name": "twindocs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "twinDocs: the static site generator tbdocs, the PDF book's typesetter, and the gates and tools that check what they build.",
   "license": "MIT",
